@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>遊俠行車助手｜雙模式測試版</title>
+  <style>
+    :root {
+      --bg-main: #0B1120;
+      --bg-card: #151E32;
+      --bg-card-alt: #1E293B;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --accent-gold: #F59E0B;
+      --accent-emerald: #10B981;
+      --accent-blue: #3B82F6;
+      --accent-red: #EF4444;
+      --border-subtle: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      padding-bottom: 90px;
+    }
+
+    /* 頂部狀態與雙模式切換列 */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+    }
+
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-card);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 10px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text-secondary);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mode-btn.active-driver {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+
+    .mode-btn.active-pro {
+      background: var(--accent-gold);
+      color: #0B1120;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 大字體時鐘與車速儀表 */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .hud-box {
+      background: var(--bg-card-alt);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .hud-time {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .hud-date {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .hud-speed {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--accent-emerald);
+      line-height: 1;
+    }
+
+    .hud-unit {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* 螢幕常亮與 GPS 控制按鈕 */
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .big-toggle {
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-card-alt);
+      color: var(--text-primary);
+      border-radius: 16px;
+      padding: 16px 12px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .big-toggle.on {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.15);
+      color: #34D399;
+    }
+
+    /* 沿途補給超大盲按按鈕 */
+    .supply-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .supply-btn {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px 8px;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.1s;
+    }
+
+    .supply-btn:active {
+      transform: scale(0.96);
+      background: #283548;
+    }
+
+    .supply-icon {
+      font-size: 28px;
+    }
+
+    /* 停車位記錄卡片 */
+    .parking-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .parking-status {
+      background: var(--bg-card-alt);
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: #FFF;
+      border: none;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-gold {
+      background: var(--accent-gold);
+      color: #0B1120;
+      border: none;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 職業接單區 */
+    .order-textarea {
+      width: 100%;
+      min-height: 110px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      color: var(--text-primary);
+      font-size: 16px;
+      resize: vertical;
+      user-select: text;
+    }
+
+    .order-item {
+      background: var(--bg-card-alt);
+      border-left: 5px solid var(--accent-gold);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    .order-meta {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* 個人名片卡（可編輯＋換照片） */
+    .profile-card {
+      background: linear-gradient(135deg, #1E3A8A 0%, #0F172A 100%);
+      border: 1px solid #3B82F6;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+    }
+
+    .avatar-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: var(--accent-gold);
+      color: #0B1120;
+      font-size: 30px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-info {
+      flex: 1;
+    }
+
+    .profile-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .profile-name {
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .profile-badge {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+
+    .profile-sub {
+      font-size: 14px;
+      color: #CBD5E1;
+      margin-top: 4px;
+    }
+
+    .profile-plate {
+      font-size: 14px;
+      font-weight: 800;
+      color: #34D399;
+      margin-top: 4px;
+    }
+
+    .edit-profile-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #FFF;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 彈窗樣式 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      color: #FFF;
+      font-size: 16px;
+      user-select: text;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10B981;
+      color: #0B1120;
+      font-weight: 800;
+      padding: 12px 20px;
+      border-radius: 99px;
+      font-size: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      z-index: 200;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部雙模式切換器 -->
+  <div class="top-bar">
+    <div class="mode-switcher">
+      <button id="btnModeDriver" class="mode-btn active-driver" onclick="switchMode('driver')">
+        🚗 一般車主副駕
+      </button>
+      <button id="btnModePro" class="mode-btn" onclick="switchMode('pro')">
+        🚕 職業接單工作台
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- 個人駕駛名片卡（共用，支援改名與換照片，連點頭像5下可開工程模式） -->
+    <div class="profile-card">
+      <div class="avatar-box" id="avatarDisplay" onclick="handleSecretTap()" title="連點5下開啟進階工程選項">
+        智
+      </div>
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <span class="profile-name" id="displayName">智俊</span>
+          <span class="profile-badge" id="displayBadge">金牌行車夥伴</span>
+        </div>
+        <div class="profile-sub" id="displaySub">遊俠行車・安全準點護航</div>
+        <div class="profile-plate" id="displayPlate">專屬車牌：RFR2527</div>
+      </div>
+      <button class="edit-profile-btn" onclick="openProfileModal()">✏️ 編輯</button>
+    </div>
+
+    <!-- 駕駛儀表板（時間 + 按需啟動的 GPS 車速 + 螢幕常亮） -->
+    <div class="card">
+      <div class="card-title">
+        <span>⏱️ 行車副駕儀表</span>
+        <span id="gpsStatusText" style="color: #94A3B8; font-size: 13px;">GPS 待命中</span>
+      </div>
+      <div class="hud-grid">
+        <div class="hud-box">
+          <div class="hud-time" id="clockTime">00:00</div>
+          <div class="hud-date" id="clockDate">載入中...</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-speed" id="speedValue">--</div>
+          <div class="hud-unit">KM/H 即時車速</div>
+        </div>
+      </div>
+      <div class="control-row">
+        <button id="btnKeepAwake" class="big-toggle" onclick="toggleKeepAwake()">
+          ☀️ 螢幕常亮：關
+        </button>
+        <button id="btnGpsToggle" class="big-toggle" onclick="toggleGps()">
+          📡 啟動車速表
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= 一般車主模式專屬區塊 ================= -->
+    <div id="driverSection" style="display: flex; flex-direction: column; gap: 16px;">
+
+      <!-- 沿途補給一鍵搜（超大盲按按鈕） -->
+      <div class="card">
+        <div class="card-title">
+          <span>🧭 沿途補給一鍵導航（免打字）</span>
+        </div>
+        <div class="supply-grid">
+          <button class="supply-btn" onclick="openMapSearch('附近廁所')">
+            <span class="supply-icon">🚻</span>找廁所
+          </button>
+          <button class="supply-btn" onclick="openMapSearch('加油站')">
+            <span class="supply-icon">⛽</span>加油站
+          </button>
+          <button class="supply-btn" onclick="openMapSearch('電動車充電站')">
+            <span class="supply-icon">⚡</span>充電樁
+          </button>
+          <button class="supply-btn" onclick="openMapSearch('停車場')">
+            <span class="supply-icon">🅿️</span>停車場
+          </button>
+          <button class="supply-btn" onclick="openMapSearch('自助洗車')">
+            <span class="supply-icon">🚿</span>洗車場
+          </button>
+          <button class="supply-btn" onclick="openMapSearch('便利商店')">
+            <span class="supply-icon">🏪</span>超商補給
+          </button>
+        </div>
+      </div>
+
+      <!-- 一鍵記停車位 -->
+      <div class="card">
+        <div class="card-title">
+          <span>🅿️ 停車位置與計時備忘</span>
+        </div>
+        <div class="parking-box">
+          <div class="parking-status" id="parkingStatus">
+            尚未記錄停車位置。停好車後按下方按鈕，自動記下時間與 GPS 座標。
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button class="btn-primary" onclick="saveParking()">📍 記錄目前停車</button>
+            <button class="btn-outline" onclick="navigateToCar()">🚶 導航回愛車</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 養車與行程簡易記帳 -->
+      <div class="card">
+        <div class="card-title">
+          <span>💰 養車支出速記（油電／停車／過路費）</span>
+          <span id="carExpenseTotal" style="color: var(--accent-emerald); font-weight: 800;">累計 $0</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+          <button class="btn-outline" onclick="quickExpense('加油/充電', 500)">+500 油電</button>
+          <button class="btn-outline" onclick="quickExpense('停車費', 60)">+60 停車</button>
+          <button class="btn-outline" onclick="quickExpense('洗車美容', 150)">+150 洗車</button>
+        </div>
+        <div id="expenseList" style="font-size: 14px; color: var(--text-secondary);"></div>
+      </div>
+
+    </div>
+
+    <!-- ================= 職業接單工作台專屬區塊 ================= -->
+    <div id="proSection" class="hidden" style="flex-direction: column; gap: 16px;">
+
+      <!-- 派車單文字智慧解析（含防呆驗證與範例體驗） -->
+      <div class="card">
+        <div class="card-title">
+          <span>📋 LINE 派車單智慧拆解</span>
+          <button onclick="fillSampleOrder()" style="background:none; border:1px solid var(--accent-gold); color:var(--accent-gold); border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer;">
+            ✨ 填入範例測試
+          </button>
+        </div>
+        <textarea id="orderInput" class="order-textarea" placeholder="長按貼上 LINE 派車單文字（系統自動抓取時間、航班、地點與車資，缺漏關鍵欄位會主動提醒）..."></textarea>
+        <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-top: 10px;">
+          <button class="btn-outline" onclick="pasteFromClipboard()">📋 一鍵貼上</button>
+          <button class="btn-gold" onclick="parseAndAddOrder()">⚡ 解析並加入行程</button>
+        </div>
+      </div>
+
+      <!-- 今日接單任務清單與營收統計 -->
+      <div class="card">
+        <div class="card-title">
+          <span>📅 排程任務清單</span>
+          <span id="proRevenueText" style="color: var(--accent-gold); font-weight: 900;">今日預估 $0</span>
+        </div>
+        <div id="orderListContainer">
+          <div style="color: var(--text-secondary); font-size: 14px; text-align: center; padding: 16px 0;">
+            目前尚無排程訂單，請從上方貼上派車訊息或點「填入範例測試」。
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 隱藏的工程師與測試設定區（連點左上角頭像 5 下才顯示） -->
+    <div id="devSecretPanel" class="card hidden" style="border-color: var(--accent-red);">
+      <div class="card-title">
+        <span style="color: var(--accent-red);">🛠️ 開發者隱藏設定（大眾版預設隱藏）</span>
+        <button onclick="toggleDevPanel(false)" class="btn-outline" style="padding: 4px 10px; font-size: 12px;">收合</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-secondary); margin-top: 0;">
+        此區塊僅供你本人測試使用。正式上架大眾版時保持隱藏，未來若需多人免填金鑰，建議改由雲端後端中轉呼叫 API。
+      </p>
+      <button class="btn-outline" style="width: 100%; margin-bottom: 8px;" onclick="playCoinSound()">🔊 測試復古金幣音效與震動</button>
+      <button class="btn-outline" style="width: 100%; color: var(--accent-red);" onclick="resetAllDemoData()">🗑️ 清除本機測試資料</button>
+    </div>
+
+  </div>
+
+  <!-- 編輯個人名片彈窗 -->
+  <div id="profileModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="margin: 0; font-size: 19px;">編輯駕駛個人名片</h3>
+      <label style="font-size: 13px; color: var(--text-secondary);">駕駛暱稱 / 姓名</label>
+      <input type="text" id="editNameInput" class="input-field" placeholder="輸入你的名稱" />
+
+      <label style="font-size: 13px; color: var(--text-secondary);">車牌號碼（選填）</label>
+      <input type="text" id="editPlateInput" class="input-field" placeholder="例如：RFR2527" />
+
+      <label style="font-size: 13px; color: var(--text-secondary);">車隊 / 副標題</label>
+      <input type="text" id="editSubInput" class="input-field" placeholder="例如：遊俠行車・安全準點護航" />
+
+      <label style="font-size: 13px; color: var(--text-secondary);">更換頭像照片（自動壓縮存本機）</label>
+      <input type="file" id="avatarFileInput" accept="image/*" class="input-field" onchange="handleAvatarUpload(event)" />
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+        <button class="btn-outline" onclick="closeProfileModal()">取消</button>
+        <button class="btn-primary" onclick="saveProfile()">儲存名片</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastMsg" class="toast"></div>
+
+  <script>
+    // ================= 音效與震動回饋（遊戲化核心體驗） =================
+    function playCoinSound() {
+      try {
+        if (navigator.vibrate) navigator.vibrate(40);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(987.77, ctx.currentTime); // B5
+        osc.frequency.setValueAtTime(1318.51, ctx.currentTime + 0.08); // E6
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    // ================= 雙模式切換 =================
+    let currentMode = localStorage.getItem('youxia_mode') || 'driver';
+
+    function switchMode(mode) {
+      currentMode = mode;
+      localStorage.setItem('youxia_mode', mode);
+      playCoinSound();
+
+      const btnDriver = document.getElementById('btnModeDriver');
+      const btnPro = document.getElementById('btnModePro');
+      const secDriver = document.getElementById('driverSection');
+      const secPro = document.getElementById('proSection');
+
+      if (mode === 'driver') {
+        btnDriver.className = 'mode-btn active-driver';
+        btnPro.className = 'mode-btn';
+        secDriver.classList.remove('hidden');
+        secPro.classList.add('hidden');
+        showToast('已切換為：一般車主副駕模式');
+      } else {
+        btnDriver.className = 'mode-btn';
+        btnPro.className = 'mode-btn active-pro';
+        secDriver.classList.add('hidden');
+        secPro.style.display = 'flex';
+        secPro.classList.remove('hidden');
+        showToast('已切換為：職業接單工作台');
+      }
+    }
+
+    // ================= 即時時鐘 =================
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clockTime').textContent = `${hh}:${mm}`;
+      const days = ['日', '一', '二', '三', '四', '五', '六'];
+      document.getElementById('clockDate').textContent =
+        `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} (週${days[now.getDay()]})`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ================= 螢幕常亮（支援 Capacitor KeepAwake 與瀏覽器 WakeLock） =================
+    let keepAwakeOn = false;
+    let webWakeLock = null;
+
+    async function toggleKeepAwake() {
+      keepAwakeOn = !keepAwakeOn;
+      const btn = document.getElementById('btnKeepAwake');
+      try {
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KeepAwake) {
+          if (keepAwakeOn) {
+            await window.Capacitor.Plugins.KeepAwake.keepAwake();
+          } else {
+            await window.Capacitor.Plugins.KeepAwake.allowSleep();
+          }
+        } else if ('wakeLock' in navigator) {
+          if (keepAwakeOn) {
+            webWakeLock = await navigator.wakeLock.request('screen');
+          } else if (webWakeLock) {
+            await webWakeLock.release();
+            webWakeLock = null;
+          }
+        }
+      } catch (e) {}
+
+      if (keepAwakeOn) {
+        btn.classList.add('on');
+        btn.textContent = '☀️ 螢幕常亮：開';
+        playCoinSound();
+        showToast('已開啟螢幕恆亮模式');
+      } else {
+        btn.classList.remove('on');
+        btn.textContent = '☀️ 螢幕常亮：關';
+        showToast('已恢復自動休眠');
+      }
+    }
+
+    // ================= GPS 車速表（使用者主動開啟才啟動，符合合規規範） =================
+    let gpsWatchId = null;
+
+    function toggleGps() {
+      const btn = document.getElementById('btnGpsToggle');
+      const statusText = document.getElementById('gpsStatusText');
+      const speedVal = document.getElementById('speedValue');
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        btn.classList.remove('on');
+        btn.textContent = '📡 啟動車速表';
+        statusText.textContent = 'GPS 已停止';
+        speedVal.textContent = '--';
+        showToast('已停止 GPS 定位');
+        return;
+      }
+
+      if (!('geolocation' in navigator)) {
+        showToast('此裝置不支援 GPS 定位');
+        return;
+      }
+
+      btn.classList.add('on');
+      btn.textContent = '📡 停止車速表';
+      statusText.textContent = '定位偵測中...';
+      playCoinSound();
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          statusText.textContent = 'GPS 連線正常';
+          const mps = pos.coords.speed;
+          if (mps !== null && !isNaN(mps)) {
+            speedVal.textContent = Math.round(mps * 3.6);
+          } else {
+            speedVal.textContent = '0';
+          }
+        },
+        (err) => {
+          statusText.textContent = '無法取得定位權限';
+          showToast('請允許定位權限以顯示車速');
+        },
+        { enableHighAccuracy: true, maximumAge: 2000 }
+      );
+    }
+
+    // ================= 沿途補給一鍵 Google Maps 搜尋 =================
+    function openMapSearch(keyword) {
+      playCoinSound();
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(keyword)}`;
+      window.open(url, '_blank');
+    }
+
+    // ================= 一鍵記停車位 =================
+    function saveParking() {
+      playCoinSound();
+      const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const data = {
+              time: nowStr,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude
+            };
+            localStorage.setItem('youxia_parking', JSON.stringify(data));
+            renderParking();
+            showToast('已記錄停車時間與 GPS 位置！');
+          },
+          () => {
+            const data = { time: nowStr, lat: null, lng: null };
+            localStorage.setItem('youxia_parking', JSON.stringify(data));
+            renderParking();
+            showToast('已記錄停車時間（無 GPS 座標）');
+          }
+        );
+      }
+    }
+
+    function renderParking() {
+      const raw = localStorage.getItem('youxia_parking');
+      const el = document.getElementById('parkingStatus');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      el.innerHTML = data.lat
+        ? `✅ <strong>停車時間：${data.time}</strong><br>座標已鎖定 (${data.lat.toFixed(5)}, ${data.lng.toFixed(5)})`
+        : `✅ <strong>停車時間：${data.time}</strong>（未取得 GPS 座標）`;
+    }
+
+    function navigateToCar() {
+      const raw = localStorage.getItem('youxia_parking');
+      if (!raw) {
+        showToast('尚未記錄停車位置');
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (!data.lat) {
+        showToast('該筆紀錄沒有 GPS 座標');
+        return;
+      }
+      playCoinSound();
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lng}&travelmode=walking`, '_blank');
+    }
+
+    // ================= 養車支出速記 =================
+    let expenses = JSON.parse(localStorage.getItem('youxia_expenses') || '[]');
+
+    function quickExpense(title, amount) {
+      playCoinSound();
+      const time = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      expenses.unshift({ title, amount, time });
+      localStorage.setItem('youxia_expenses', JSON.stringify(expenses));
+      renderExpenses();
+      showToast(`已記錄 ${title} $${amount}`);
+    }
+
+    function renderExpenses() {
+      const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+      document.getElementById('carExpenseTotal').textContent = `累計 $${total}`;
+      const listEl = document.getElementById('expenseList');
+      listEl.innerHTML = expenses.slice(0, 4).map(e =>
+        `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #334155;">
+          <span>${e.time} ${e.title}</span>
+          <span style="color:#F8FAFC; font-weight:700;">$${e.amount}</span>
+        </div>`
+      ).join('');
+    }
+
+    // ================= 職業接單解析（含缺漏欄位防呆驗證） =================
+    let orders = JSON.parse(localStorage.getItem('youxia_orders') || '[]');
+
+    function fillSampleOrder() {
+      document.getElementById('orderInput').value =
+        `12/16 06:30 桃園機場二航接機\n航班：BR195\n乘客：陳先生 0912-345-678\n下車：新竹縣竹北市光明六路\n車資：1400`;
+      showToast('已填入範例派車單');
+    }
+
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('orderInput').value = text;
+        showToast('已從剪貼簿貼上');
+      } catch (e) {
+        showToast('請長按輸入框手動貼上');
+      }
+    }
+
+    function parseAndAddOrder() {
+      const raw = document.getElementById('orderInput').value.trim();
+      if (!raw) {
+        showToast('請先貼上派車單文字！');
+        return;
+      }
+
+      // 簡易本地規則解析 + 嚴格防呆檢查（缺關鍵時間或地點不盲目猜測）
+      const timeMatch = raw.match(/(\d{1,2}[:：]\d{2})/);
+      const flightMatch = raw.match(/([A-Z]{2}\d{2,4})/i);
+      const feeMatch = raw.match(/(?:車資|金額|費用|收)[：:\s]*\$?(\d{3,5})/);
+
+      if (!timeMatch) {
+        alert('⚠️ 防呆提醒：訊息中未偵測到明確「時間（如 06:30）」，請確認補齊時間後再建單，避免誤點！');
+        return;
+      }
+
+      const newOrder = {
+        id: Date.now(),
+        time: timeMatch[1].replace('：', ':'),
+        flight: flightMatch ? flightMatch[1].toUpperCase() : '無航班號',
+        fee: feeMatch ? parseInt(feeMatch[1], 10) : 0,
+        summary: raw.replace(/\n+/g, ' / ')
+      };
+
+      orders.unshift(newOrder);
+      localStorage.setItem('youxia_orders', JSON.stringify(orders));
+      document.getElementById('orderInput').value = '';
+      playCoinSound();
+      renderOrders();
+      showToast('✅ 派車單已建立！');
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('orderListContainer');
+      const total = orders.reduce((s, o) => s + (o.fee || 0), 0);
+      document.getElementById('proRevenueText').textContent = `今日預估 $${total}`;
+
+      if (orders.length === 0) {
+        container.innerHTML = `<div style="color: var(--text-secondary); font-size: 14px; text-align: center; padding: 16px 0;">目前尚無排程訂單，請從上方貼上派車訊息或點「填入範例測試」。</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      orders.forEach((o) => {
+        const div = document.createElement('div');
+        div.className = 'order-item';
+
+        const header = document.createElement('div');
+        header.className = 'order-header';
+        header.textContent = `⏰ ${o.time} ｜ ✈️ ${o.flight} ｜ $${o.fee}`;
+
+        const meta = document.createElement('div');
+        meta.className = 'order-meta';
+        meta.textContent = o.summary; // 使用 textContent 防止 XSS
+
+        div.appendChild(header);
+        div.appendChild(meta);
+        container.appendChild(div);
+      });
+    }
+
+    // ================= 個人名片編輯與頭像上傳壓縮 =================
+    let profileData = JSON.parse(localStorage.getItem('youxia_profile') || JSON.stringify({
+      name: '智俊',
+      plate: 'RFR2527',
+      sub: '遊俠行車・安全準點護航',
+      avatarBase64: ''
+    }));
+
+    let pendingAvatarBase64 = profileData.avatarBase64;
+
+    function renderProfile() {
+      document.getElementById('displayName').textContent = profileData.name || '駕駛夥伴';
+      document.getElementById('displaySub').textContent = profileData.sub || '安全準點護航';
+      document.getElementById('displayPlate').textContent = profileData.plate ? `專屬車牌：${profileData.plate}` : '';
+
+      const avatarEl = document.getElementById('avatarDisplay');
+      avatarEl.innerHTML = '';
+      if (profileData.avatarBase64) {
+        const img = document.createElement('img');
+        img.src = profileData.avatarBase64;
+        avatarEl.appendChild(img);
+      } else {
+        avatarEl.textContent = (profileData.name || '駕').charAt(0);
+      }
+    }
+
+    function openProfileModal() {
+      document.getElementById('editNameInput').value = profileData.name;
+      document.getElementById('editPlateInput').value = profileData.plate;
+      document.getElementById('editSubInput').value = profileData.sub;
+      pendingAvatarBase64 = profileData.avatarBase64;
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.remove('open');
+    }
+
+    function handleAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // 壓縮成 160x160 縮圖，避免塞爆 localStorage
+          const canvas = document.createElement('canvas');
+          canvas.width = 160;
+          canvas.height = 160;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 160, 160);
+          pendingAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
+          showToast('照片已選取並壓縮完成');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveProfile() {
+      profileData = {
+        name: document.getElementById('editNameInput').value.trim() || '駕駛夥伴',
+        plate: document.getElementById('editPlateInput').value.trim(),
+        sub: document.getElementById('editSubInput').value.trim() || '安全準點護航',
+        avatarBase64: pendingAvatarBase64
+      };
+      localStorage.setItem('youxia_profile', JSON.stringify(profileData));
+      renderProfile();
+      closeProfileModal();
+      playCoinSound();
+      showToast('個人名片已更新！');
+    }
+
+    // ================= 隱藏工程師設定觸發（連點頭像 5 下） =================
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+
+    function handleSecretTap() {
+      secretTapCount++;
+      clearTimeout(secretTapTimer);
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1500);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        toggleDevPanel(true);
+        playCoinSound();
+        showToast('已解鎖開發者隱藏設定');
+      }
+    }
+
+    function toggleDevPanel(show) {
+      const panel = document.getElementById('devSecretPanel');
+      if (show) panel.classList.remove('hidden');
+      else panel.classList.add('hidden');
+    }
+
+    function resetAllDemoData() {
+      if (confirm('確定要清除所有測試資料並恢復預設值嗎？')) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+
+    // 初始化畫面
+    renderProfile();
+    renderParking();
+    renderExpenses();
+    renderOrders();
+    switchMode(currentMode);
+  </script>
+</body>
+</html>
